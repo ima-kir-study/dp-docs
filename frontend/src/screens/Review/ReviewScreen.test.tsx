@@ -171,4 +171,34 @@ describe('ReviewScreen', () => {
     expect(mark).toHaveAttribute('data-active')
     expect(mark).toHaveAttribute('aria-checked', 'true')
   })
+
+  it('navigates findings with buttons and hotkeys', async () => {
+    const { user } = setup()
+    expect(screen.getByText('— / 4')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Следующая находка' }))
+    expect(screen.getByText('1 / 4')).toBeInTheDocument()
+
+    await user.keyboard('j')
+    expect(screen.getByText('2 / 4')).toBeInTheDocument()
+    expect(rowCheckboxes()[1].closest('tr')).toHaveAttribute('data-current')
+
+    await user.keyboard('x')
+    expect(rowCheckboxes()[1]).not.toBeChecked()
+
+    await user.keyboard('k')
+    await user.keyboard('k')
+    expect(screen.getByText('4 / 4')).toBeInTheDocument()
+  })
+
+  it('ignores hotkeys while typing in search', async () => {
+    const { user } = setup()
+    const search = screen.getByRole('searchbox', { name: 'Поиск по находкам' })
+    await user.type(search, 'jx')
+    expect(search).toHaveValue('jx')
+
+    await user.clear(search)
+    expect(screen.getByText('— / 4')).toBeInTheDocument()
+    expect(rowCheckboxes().every((box) => (box as HTMLInputElement).checked)).toBe(true)
+  })
 })

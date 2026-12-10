@@ -24,6 +24,7 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   const [query, setQuery] = useState('')
   const [confirmingBack, setConfirmingBack] = useState(false)
   const [mode, setMode] = useState<PreviewMode>('source')
+  const [currentId, setCurrentId] = useState<string | null>(null)
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
   const markRefs = useRef(new Map<string, HTMLElement>())
 
@@ -52,6 +53,53 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
         (!needle || f.value.toLowerCase().includes(needle) || f.context.toLowerCase().includes(needle)),
     )
   }, [findings, categories, query])
+
+  const navigable = useMemo(() => visible.filter((f) => markableIds.has(f.id)), [visible, markableIds])
+  const currentIndex = navigable.findIndex((f) => f.id === currentId)
+
+  function goTo(step: 1 | -1) {
+    if (navigable.length === 0) return
+    const nextIndex =
+      currentIndex === -1
+        ? step === 1
+          ? 0
+          : navigable.length - 1
+        : (currentIndex + step + navigable.length) % navigable.length
+    const id = navigable[nextIndex].id
+    setCurrentId(id)
+    markRefs.current.get(id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    rowRefs.current.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+
+  const hotkeys = useRef({ goTo, toggleCurrent: () => {} })
+  useEffect(() => {
+    hotkeys.current = {
+      goTo,
+      toggleCurrent: () => {
+        if (currentId) toggle(currentId)
+      },
+    }
+  })
+
+  useEffect(() => {
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (event.code === 'KeyJ') {
+        event.preventDefault()
+        hotkeys.current.goTo(1)
+      } else if (event.code === 'KeyK') {
+        event.preventDefault()
+        hotkeys.current.goTo(-1)
+      } else if (event.code === 'KeyX') {
+        event.preventDefault()
+        hotkeys.current.toggleCurrent()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!activeId) return
@@ -168,11 +216,30 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
         findings={findings}
         selected={selected}
         activeId={activeId}
+        currentId={currentId}
         mode={mode}
         onModeChange={setMode}
         onToggle={focusRow}
         registerMark={registerMark}
+        toolbar={
+          navigable.length > 0 && (
+            <div className={styles.nav}>
+              <button type="button" onClick={() => goTo(-1)} aria-label="Предыдущая находка" title="Предыдущая (K)">
+                ↑
+              </button>
+              <span className={styles.navCount} aria-live="polite">
+                {currentIndex === -1 ? '—' : currentIndex + 1} / {navigable.length}
+              </span>
+              <button type="button" onClick={() => goTo(1)} aria-label="Следующая находка" title="Следующая (J)">
+                ↓
+              </button>
+            </div>
+          )
+        }
       />
+      <p className={styles.keys}>
+        <kbd>J</kbd> <kbd>K</kbd> — следующая и предыдущая находка, <kbd>X</kbd> — отметить текущую
+      </p>
 
       <section className={styles.findings} aria-labelledby="findings-title">
         <div className={styles.sectionHead}>
@@ -250,6 +317,7 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
                     }}
                     data-checked={checked || undefined}
                     data-active={activeId === finding.id || undefined}
+                    data-current={currentId === finding.id || undefined}
                   >
                     <td className={styles.colCheck}>
                       <input

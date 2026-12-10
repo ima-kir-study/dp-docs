@@ -313,3 +313,59 @@
 .locationButton:hover {
   color: var(--accent);
 }
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.nav button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.nav button:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+
+.navCount {
+  min-width: 56px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.keys {
+  margin-top: calc(var(--space-4) * -1);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.keys kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.table tbody tr[data-current] td:first-child {
+  box-shadow: inset 2px 0 0 var(--text);
+}
+
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}

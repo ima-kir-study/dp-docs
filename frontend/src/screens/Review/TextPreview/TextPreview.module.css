@@ -93,6 +93,11 @@
   outline-offset: 1px;
 }
 
+.mark[data-current] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
 .mark[data-active] {
   box-shadow: 0 0 0 2px var(--accent);
 }

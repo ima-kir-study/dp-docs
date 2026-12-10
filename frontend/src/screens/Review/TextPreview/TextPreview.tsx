@@ -11,6 +11,7 @@ interface TextPreviewProps {
   findings: Finding[]
   selected: Set<string>
   activeId: string | null
+  currentId?: string | null
   mode: PreviewMode
   onModeChange: (mode: PreviewMode) => void
   onToggle: (id: string) => void
@@ -23,6 +24,7 @@ export function TextPreview({
   findings,
   selected,
   activeId,
+  currentId = null,
   mode,
   onModeChange,
   onToggle,
@@ -74,6 +76,7 @@ export function TextPreview({
                   data-selected={isSelected || undefined}
                   data-replaced={replaced || undefined}
                   data-active={activeId === finding.id || undefined}
+                  data-current={currentId === finding.id || undefined}
                   role="checkbox"
                   tabIndex={0}
                   aria-checked={isSelected}
