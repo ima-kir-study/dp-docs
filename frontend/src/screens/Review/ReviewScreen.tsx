@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AnalyzeResponse, Category } from '../../api/types'
 import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
 import { CategoryTag } from '../../components/CategoryTag/CategoryTag'
 import { categoryOrder, categoryTitle } from '../../lib/categories'
-import { buildSegments, canHighlight } from '../../lib/highlight'
 import styles from './ReviewScreen.module.css'
+import { TextPreview, type PreviewMode } from './TextPreview/TextPreview'
 
 interface ReviewScreenProps {
   analysis: AnalyzeResponse
@@ -22,10 +22,9 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   const [categories, setCategories] = useState<Set<Category>>(() => new Set())
   const [query, setQuery] = useState('')
   const [confirmingBack, setConfirmingBack] = useState(false)
+  const [mode, setMode] = useState<PreviewMode>('source')
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
-
-  const segments = useMemo(() => buildSegments(text, findings), [text, findings])
-  const highlight = useMemo(() => canHighlight(text, findings), [text, findings])
+  const markRefs = useRef(new Map<string, HTMLElement>())
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<Category, number>()
@@ -88,11 +87,9 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
     setQuery('')
   }
 
-  function handleMarkKey(event: KeyboardEvent, id: string) {
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault()
-      focusRow(id)
-    }
+  function registerMark(id: string, node: HTMLElement | null) {
+    if (node) markRefs.current.set(id, node)
+    else markRefs.current.delete(id)
   }
 
   function focusRow(id: string) {
@@ -155,42 +152,16 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
         </Alert>
       ))}
 
-      <section className={styles.preview} aria-labelledby="preview-title">
-        <div className={styles.sectionHead}>
-          <h2 id="preview-title">Извлечённый текст</h2>
-          {highlight && (
-            <span className={styles.legend}>
-              <span className={styles.legendOn}>заменить</span>
-              <span className={styles.legendOff}>оставить</span>
-            </span>
-          )}
-        </div>
-        <div className={styles.text} tabIndex={0}>
-          {highlight
-            ? segments.map((segment, i) =>
-                segment.finding ? (
-                  <mark
-                    key={segment.finding.id}
-                    className={styles.mark}
-                    data-category={segment.finding.category}
-                    data-selected={selected.has(segment.finding.id) || undefined}
-                    role="checkbox"
-                    tabIndex={0}
-                    aria-checked={selected.has(segment.finding.id)}
-                    aria-label={`${categoryTitle(segment.finding.category)}: ${segment.text}`}
-                    onClick={() => focusRow(segment.finding!.id)}
-                    onKeyDown={(event) => handleMarkKey(event, segment.finding!.id)}
-                    title={`${categoryTitle(segment.finding.category)} → ${segment.finding.label}`}
-                  >
-                    {segment.text}
-                  </mark>
-                ) : (
-                  <span key={i}>{segment.text}</span>
-                ),
-              )
-            : text}
-        </div>
-      </section>
+      <TextPreview
+        text={text}
+        findings={findings}
+        selected={selected}
+        activeId={activeId}
+        mode={mode}
+        onModeChange={setMode}
+        onToggle={focusRow}
+        registerMark={registerMark}
+      />
 
       <section className={styles.findings} aria-labelledby="findings-title">
         <div className={styles.sectionHead}>
