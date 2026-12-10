@@ -51,27 +51,26 @@ services:
       timeout: 5s
       retries: 5
 
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: dp-docs-frontend
-  #   restart: unless-stopped
-  #   volumes:
-  #     - /etc/localtime:/etc/localtime
-  #     - storage:/usr/share/nginx/html/storage/storage
-  #   env_file:
-  #     - .env
-  #   networks:
-  #     - dp_docs_network
-  #   ports:
-  #     - "${FRONTEND_PORT:-46214}:${FRONTEND_PORT:-46214}"
-  #   depends_on:
-  #     - backend
-  #   develop:
-  #     watch:
-  #       - action: rebuild
-  #         path: ./frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dp-docs-frontend
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime
+    env_file:
+      - .env
+    networks:
+      - dp_docs_network
+    ports:
+      - "${FRONTEND_PORT:-46214}:${FRONTEND_PORT:-46214}"
+    depends_on:
+      - backend
+    develop:
+      watch:
+        - action: rebuild
+          path: ./frontend
 
 networks:
   dp_docs_network:
