@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, errorMessage, type AnalyzeResponse, type MaskResponse } from './api'
+import { ApiError, api, errorMessage, type AnalyzeResponse, type MaskResponse } from './api'
 import { Layout, type Step } from './components/Layout/Layout'
 import { saveBlob } from './lib/download'
 import { ResultScreen } from './screens/Result/ResultScreen'
@@ -7,6 +7,10 @@ import { ReviewScreen } from './screens/Review/ReviewScreen'
 import { UploadScreen } from './screens/Upload/UploadScreen'
 
 type Pending = 'analyze' | 'mask' | 'download' | 'delete' | null
+
+function isGone(error: unknown) {
+  return error instanceof ApiError && (error.status === 404 || error.status === 410)
+}
 
 export function App() {
   const [step, setStep] = useState<Step>('upload')
@@ -64,7 +68,11 @@ export function App() {
   function restart() {
     if (!analysis) return
     run('delete', async () => {
-      await api.remove(analysis.document_id)
+      try {
+        await api.remove(analysis.document_id)
+      } catch (e) {
+        if (!isGone(e)) throw e
+      }
       setAnalysis(null)
       setResult(null)
       setFile(null)

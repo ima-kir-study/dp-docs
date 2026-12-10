@@ -6,6 +6,8 @@ if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {}
 }
 
+window.scrollTo = () => {}
+
 afterEach(() => {
   cleanup()
 })

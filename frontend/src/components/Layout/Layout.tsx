@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import styles from './Layout.module.css'
 
 export type Step = 'upload' | 'review' | 'result'
@@ -16,6 +16,22 @@ interface LayoutProps {
 
 export function Layout({ step, children }: LayoutProps) {
   const current = steps.findIndex((s) => s.id === step)
+  const mainRef = useRef<HTMLElement>(null)
+  const firstRender = useRef(true)
+
+  useEffect(() => {
+    document.title = `${steps[current].title} — DPdocs`
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    window.scrollTo({ top: 0 })
+    const heading = mainRef.current?.querySelector('h1')
+    if (heading) {
+      heading.setAttribute('tabindex', '-1')
+      heading.focus({ preventScroll: true })
+    }
+  }, [current])
 
   return (
     <div className={styles.page}>
@@ -42,7 +58,7 @@ export function Layout({ step, children }: LayoutProps) {
           </nav>
         </div>
       </header>
-      <main className={styles.main}>
+      <main className={styles.main} ref={mainRef}>
         <div className={styles.inner}>{children}</div>
       </main>
       <footer className={styles.footer}>
