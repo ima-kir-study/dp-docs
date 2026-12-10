@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
+import { mergeDictionary, parsePhrases, validateDictionaryFile } from '../../lib/dictionary'
 import { fileExtension, formatSize, validateFile } from '../../lib/files'
 import styles from './UploadScreen.module.css'
 
@@ -27,6 +28,8 @@ export function UploadScreen({
 }: UploadScreenProps) {
   const [fileError, setFileError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [dictionaryError, setDictionaryError] = useState<string | null>(null)
+  const dictionaryInputRef = useRef<HTMLInputElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const dictionaryId = useId()
   const hintId = useId()
@@ -51,12 +54,28 @@ export function UploadScreen({
     pick(event.dataTransfer.files[0])
   }
 
+  async function loadDictionary(next: File | undefined) {
+    if (dictionaryInputRef.current) dictionaryInputRef.current.value = ''
+    if (!next) return
+    const problem = validateDictionaryFile(next)
+    if (problem) {
+      setDictionaryError(problem)
+      return
+    }
+    try {
+      onDictionaryChange(mergeDictionary(dictionary, await next.text()))
+      setDictionaryError(null)
+    } catch {
+      setDictionaryError('Не удалось прочитать файл словаря')
+    }
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (file && !loading) onSubmit()
   }
 
-  const phrases = dictionary.split('\n').filter((line) => line.trim()).length
+  const phrases = parsePhrases(dictionary).length
   const shownError = fileError ?? error
 
   return (
@@ -114,7 +133,21 @@ export function UploadScreen({
         <div className={styles.field}>
           <div className={styles.fieldHead}>
             <label htmlFor={dictionaryId}>Словарь чувствительных фраз</label>
-            <span className={styles.counter}>{phrases > 0 ? `${phrases} шт.` : 'необязательно'}</span>
+            <div className={styles.fieldTools}>
+              <span className={styles.counter}>{phrases > 0 ? `${phrases} шт.` : 'необязательно'}</span>
+              <Button size="sm" variant="ghost" onClick={() => dictionaryInputRef.current?.click()} disabled={loading}>
+                Загрузить из .txt
+              </Button>
+              <input
+                ref={dictionaryInputRef}
+                type="file"
+                accept=".txt,text/plain"
+                className="visually-hidden"
+                tabIndex={-1}
+                aria-label="Файл словаря"
+                onChange={(event) => loadDictionary(event.target.files?.[0])}
+              />
+            </div>
           </div>
           <textarea
             id={dictionaryId}
@@ -128,6 +161,7 @@ export function UploadScreen({
           <span className={styles.help}>
             Одна фраза на строку. Ищется точное совпадение, замена — <code>[CONFIDENTIAL]</code>.
           </span>
+          {dictionaryError && <Alert tone="error">{dictionaryError}</Alert>}
         </div>
 
         <div className={styles.actions}>

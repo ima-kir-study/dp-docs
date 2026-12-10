@@ -73,4 +73,23 @@ describe('UploadScreen', () => {
     render(<Harness error="В PDF не обнаружен доступный текст. Сканы не поддерживаются" />)
     expect(screen.getByRole('alert')).toHaveTextContent('Сканы не поддерживаются')
   })
+
+  it('loads dictionary phrases from txt file', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+
+    await user.type(screen.getByLabelText('Словарь чувствительных фраз'), 'Север-42')
+    await user.upload(screen.getByLabelText('Файл словаря'), new File(['Север-42\nОрион\n'], 'words.txt', { type: 'text/plain' }))
+
+    expect(await screen.findByText('2 шт.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Словарь чувствительных фраз')).toHaveValue('Север-42\nОрион')
+  })
+
+  it('rejects non-txt dictionary file', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    render(<Harness />)
+
+    await user.upload(screen.getByLabelText('Файл словаря'), new File(['x'], 'words.docx'))
+    expect(screen.getByRole('alert')).toHaveTextContent('только из файла .txt')
+  })
 })

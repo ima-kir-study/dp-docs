@@ -121,9 +121,15 @@
 
 .fieldHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   font-weight: 500;
+}
+
+.fieldTools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .counter {
