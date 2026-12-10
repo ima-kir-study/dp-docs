@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { AnalyzeResponse } from '../../api/types'
+import type { AnalyzeResponse, Category } from '../../api/types'
 import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
 import { CategoryTag } from '../../components/CategoryTag/CategoryTag'
-import { categoryTitle } from '../../lib/categories'
+import { categoryOrder, categoryTitle } from '../../lib/categories'
 import { buildSegments, canHighlight } from '../../lib/highlight'
 import styles from './ReviewScreen.module.css'
 
@@ -19,10 +19,33 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   const { findings, text, filename } = analysis
   const [selected, setSelected] = useState<Set<string>>(() => new Set(findings.map((f) => f.id)))
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [categories, setCategories] = useState<Set<Category>>(() => new Set())
+  const [query, setQuery] = useState('')
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
 
   const segments = useMemo(() => buildSegments(text, findings), [text, findings])
   const highlight = useMemo(() => canHighlight(text, findings), [text, findings])
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<Category, number>()
+    for (const f of findings) counts.set(f.category, (counts.get(f.category) ?? 0) + 1)
+    return categoryOrder.filter((c) => counts.has(c)).map((c) => ({ category: c, count: counts.get(c)! }))
+  }, [findings])
+
+  const idsByValue = useMemo(() => {
+    const map = new Map<string, string[]>()
+    for (const f of findings) map.set(f.value, [...(map.get(f.value) ?? []), f.id])
+    return map
+  }, [findings])
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return findings.filter(
+      (f) =>
+        (categories.size === 0 || categories.has(f.category)) &&
+        (!needle || f.value.toLowerCase().includes(needle) || f.context.toLowerCase().includes(needle)),
+    )
+  }, [findings, categories, query])
 
   useEffect(() => {
     if (!activeId) return
@@ -50,6 +73,20 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
     })
   }
 
+  function toggleCategory(category: Category) {
+    setCategories((prev) => {
+      const next = new Set(prev)
+      if (next.has(category)) next.delete(category)
+      else next.add(category)
+      return next
+    })
+  }
+
+  function resetFilters() {
+    setCategories(new Set())
+    setQuery('')
+  }
+
   function focusRow(id: string) {
     toggle(id)
     setActiveId(id)
@@ -57,8 +94,10 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   }
 
   const allIds = findings.map((f) => f.id)
-  const allChecked = findings.length > 0 && allIds.every((id) => selected.has(id))
-  const someChecked = allIds.some((id) => selected.has(id))
+  const visibleIds = visible.map((f) => f.id)
+  const filtered = categories.size > 0 || query.trim() !== ''
+  const allChecked = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id))
+  const someChecked = visibleIds.some((id) => selected.has(id))
 
   if (findings.length === 0) {
     return (
@@ -138,13 +177,39 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
         <div className={styles.sectionHead}>
           <h2 id="findings-title">Находки</h2>
           <div className={styles.bulk}>
-            <Button size="sm" variant="ghost" onClick={() => setMany(allIds, true)} disabled={allChecked}>
-              Выбрать все
+            <Button size="sm" variant="ghost" onClick={() => setMany(visibleIds, true)} disabled={allChecked}>
+              {filtered ? 'Выбрать показанные' : 'Выбрать все'}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setMany(allIds, false)} disabled={!someChecked}>
-              Снять все
+            <Button size="sm" variant="ghost" onClick={() => setMany(visibleIds, false)} disabled={!someChecked}>
+              {filtered ? 'Снять показанные' : 'Снять все'}
             </Button>
           </div>
+        </div>
+
+        <div className={styles.toolbar}>
+          <div className={styles.chips} role="group" aria-label="Фильтр по типу">
+            {categoryCounts.map(({ category, count }) => (
+              <button
+                key={category}
+                type="button"
+                className={styles.chip}
+                data-category={category}
+                aria-pressed={categories.has(category)}
+                onClick={() => toggleCategory(category)}
+              >
+                {categoryTitle(category)}
+                <span className={styles.chipCount}>{count}</span>
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            className={styles.search}
+            placeholder="Поиск по значению или контексту"
+            aria-label="Поиск по находкам"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </div>
 
         <div className={styles.tableWrap}>
@@ -161,8 +226,20 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
               </tr>
             </thead>
             <tbody>
-              {findings.map((finding) => {
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={5} className={styles.noMatch}>
+                    По фильтру ничего не найдено.{' '}
+                    <button type="button" className={styles.linkButton} onClick={resetFilters}>
+                      Сбросить фильтры
+                    </button>
+                  </td>
+                </tr>
+              )}
+              {visible.map((finding) => {
                 const checked = selected.has(finding.id)
+                const sameValue = idsByValue.get(finding.value) ?? []
+                const allSame = sameValue.every((id) => selected.has(id))
                 return (
                   <tr
                     key={finding.id}
@@ -188,6 +265,16 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
                     <td className={styles.value}>
                       <span>{finding.value}</span>
                       <span className={styles.label}>→ {finding.label}</span>
+                      {sameValue.length > 1 && (
+                        <button
+                          type="button"
+                          className={styles.linkButton}
+                          onClick={() => setMany(sameValue, !allSame)}
+                          aria-label={`${allSame ? 'Снять' : 'Выбрать'} все вхождения значения ${finding.value}`}
+                        >
+                          {allSame ? 'Снять' : 'Выбрать'} все вхождения ({sameValue.length})
+                        </button>
+                      )}
                     </td>
                     <td className={styles.context}>{finding.context}</td>
                     <td className={styles.location}>{finding.location}</td>

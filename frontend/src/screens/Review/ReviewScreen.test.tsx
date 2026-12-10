@@ -80,4 +80,46 @@ describe('ReviewScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Вернуться к загрузке' }))
     expect(onBack).toHaveBeenCalled()
   })
+
+  it('filters by category and bulk-selects only shown rows', async () => {
+    const { user } = setup()
+
+    await user.click(screen.getByRole('button', { name: /^Email/ }))
+    expect(rowCheckboxes()).toHaveLength(2)
+
+    await user.click(screen.getByRole('button', { name: 'Снять показанные' }))
+    await user.click(screen.getByRole('button', { name: /^Email/ }))
+
+    const boxes = rowCheckboxes()
+    expect(boxes).toHaveLength(4)
+    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, false, true, false])
+  })
+
+  it('searches by value and context', async () => {
+    const { user } = setup()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Поиск по находкам' }), 'password')
+    expect(rowCheckboxes()).toHaveLength(1)
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Поиск по находкам' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Поиск по находкам' }), 'nothing-like-this')
+    expect(screen.getByText(/По фильтру ничего не найдено/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Сбросить фильтры' }))
+    expect(rowCheckboxes()).toHaveLength(4)
+  })
+
+  it('toggles all occurrences of a value', async () => {
+    const { user } = setup()
+    const [first] = screen.getAllByRole('button', { name: 'Снять все вхождения значения ivanov@example.com' })
+
+    await user.click(first)
+    const boxes = rowCheckboxes()
+    expect(boxes[1]).not.toBeChecked()
+    expect(boxes[3]).not.toBeChecked()
+    expect(boxes[0]).toBeChecked()
+
+    await user.click(screen.getAllByRole('button', { name: 'Выбрать все вхождения значения ivanov@example.com' })[0])
+    expect(rowCheckboxes()[3]).toBeChecked()
+  })
 })
