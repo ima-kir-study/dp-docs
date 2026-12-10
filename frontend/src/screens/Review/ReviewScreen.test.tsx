@@ -1,0 +1,83 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { analysis } from '../../test/fixtures'
+import { ReviewScreen } from './ReviewScreen'
+
+function setup(overrides: Partial<Parameters<typeof ReviewScreen>[0]> = {}) {
+  const onConfirm = vi.fn()
+  const onBack = vi.fn()
+  const user = userEvent.setup()
+  render(
+    <ReviewScreen analysis={analysis} loading={false} error={null} onBack={onBack} onConfirm={onConfirm} {...overrides} />,
+  )
+  return { user, onConfirm, onBack }
+}
+
+function rowCheckboxes() {
+  return within(screen.getByRole('table')).getAllByRole('checkbox')
+}
+
+describe('ReviewScreen', () => {
+  it('selects every finding by default', async () => {
+    const { user, onConfirm } = setup()
+    expect(rowCheckboxes().every((box) => (box as HTMLInputElement).checked)).toBe(true)
+    expect(screen.getByText('К замене 4 из 4')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Подтвердить замены' }))
+    expect(onConfirm).toHaveBeenCalledWith(['finding_001', 'finding_002', 'finding_003', 'finding_004'])
+  })
+
+  it('toggles repeated values independently', async () => {
+    const { user, onConfirm } = setup()
+    const boxes = rowCheckboxes()
+
+    await user.click(boxes[3])
+    expect(boxes[1]).toBeChecked()
+    expect(boxes[3]).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Подтвердить замены' }))
+    expect(onConfirm).toHaveBeenCalledWith(['finding_001', 'finding_002', 'finding_003'])
+  })
+
+  it('clears and selects all', async () => {
+    const { user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Снять все' }))
+    expect(rowCheckboxes().some((box) => (box as HTMLInputElement).checked)).toBe(false)
+    expect(screen.getByText('Не выбрано ни одной замены')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Подтвердить замены' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Выбрать все' }))
+    expect(screen.getByText('К замене 4 из 4')).toBeInTheDocument()
+  })
+
+  it('toggles a finding by clicking highlighted text', async () => {
+    const { user } = setup()
+    const marks = document.querySelectorAll('mark')
+    expect(marks).toHaveLength(4)
+
+    await user.click(marks[2])
+    expect(rowCheckboxes()[2]).not.toBeChecked()
+    expect(marks[2]).not.toHaveAttribute('data-selected')
+  })
+
+  it('shows plain text when backend gives no offsets', () => {
+    const withoutOffsets = {
+      ...analysis,
+      findings: analysis.findings.map((f) => ({ ...f, start: undefined, end: undefined })),
+    }
+    setup({ analysis: withoutOffsets })
+    expect(document.querySelectorAll('mark')).toHaveLength(0)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4)
+  })
+
+  it('shows neutral message when nothing found', async () => {
+    const { user, onBack } = setup({ analysis: { ...analysis, findings: [] } })
+    expect(screen.getByText('Совпадений по заданным правилам не найдено')).toBeInTheDocument()
+    expect(screen.queryByText(/безопасен/i)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Вернуться к загрузке' }))
+    expect(onBack).toHaveBeenCalled()
+  })
+})

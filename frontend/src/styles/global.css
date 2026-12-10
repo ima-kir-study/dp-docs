@@ -96,3 +96,33 @@ a {
     animation-duration: 0ms !important;
   }
 }
+
+[data-category='email'] {
+  --cat-bg: var(--cat-email-bg);
+  --cat-fg: var(--cat-email-fg);
+}
+
+[data-category='phone'] {
+  --cat-bg: var(--cat-phone-bg);
+  --cat-fg: var(--cat-phone-fg);
+}
+
+[data-category='person'] {
+  --cat-bg: var(--cat-person-bg);
+  --cat-fg: var(--cat-person-fg);
+}
+
+[data-category='password'] {
+  --cat-bg: var(--cat-password-bg);
+  --cat-fg: var(--cat-password-fg);
+}
+
+[data-category='token'] {
+  --cat-bg: var(--cat-token-bg);
+  --cat-fg: var(--cat-token-fg);
+}
+
+[data-category='confidential'] {
+  --cat-bg: var(--cat-confidential-bg);
+  --cat-fg: var(--cat-confidential-fg);
+}
