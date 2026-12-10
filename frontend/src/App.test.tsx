@@ -51,6 +51,20 @@ describe('App', () => {
     expect(screen.getByLabelText('Словарь чувствительных фраз')).toHaveValue('')
   })
 
+  it('cancels running analysis', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<App />)
+
+    await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(['x'], 'demo.txt'))
+    await user.click(screen.getByRole('button', { name: 'Найти чувствительные данные' }))
+    await user.click(screen.getByRole('button', { name: 'Отменить' }))
+
+    expect(await screen.findByRole('button', { name: 'Найти чувствительные данные' })).toBeEnabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    expect(screen.getByRole('heading', { name: 'Загрузка документа' })).toBeInTheDocument()
+  })
+
   it('shows backend error and stays on upload', async () => {
     const user = userEvent.setup()
     const { container } = render(<App />)

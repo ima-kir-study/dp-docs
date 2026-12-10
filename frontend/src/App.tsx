@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ApiError, api, errorMessage, type AnalyzeResponse, type MaskResponse } from './api'
 import { Layout, type Step } from './components/Layout/Layout'
 import { saveBlob } from './lib/download'
@@ -7,6 +7,10 @@ import { ReviewScreen } from './screens/Review/ReviewScreen'
 import { UploadScreen } from './screens/Upload/UploadScreen'
 
 type Pending = 'analyze' | 'mask' | 'download' | 'delete' | null
+
+function isAbort(error: unknown) {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
 
 function isGone(error: unknown) {
   return error instanceof ApiError && (error.status === 404 || error.status === 410)
@@ -20,6 +24,7 @@ export function App() {
   const [result, setResult] = useState<MaskResponse | null>(null)
   const [pending, setPending] = useState<Pending>(null)
   const [error, setError] = useState<string | null>(null)
+  const analyzeController = useRef<AbortController | null>(null)
 
   async function run(kind: Exclude<Pending, null>, action: () => Promise<void>) {
     setPending(kind)
@@ -27,7 +32,7 @@ export function App() {
     try {
       await action()
     } catch (e) {
-      setError(errorMessage(e))
+      if (!isAbort(e)) setError(errorMessage(e))
     } finally {
       setPending(null)
     }
@@ -35,10 +40,19 @@ export function App() {
 
   function analyze() {
     if (!file) return
+    const controller = new AbortController()
+    analyzeController.current = controller
     run('analyze', async () => {
-      setAnalysis(await api.analyze(file, dictionary))
+      const response = await api.analyze(file, dictionary, controller.signal)
+      if (controller.signal.aborted) return
+      setAnalysis(response)
       setStep('review')
     })
+  }
+
+  function cancelAnalyze() {
+    analyzeController.current?.abort()
+    analyzeController.current = null
   }
 
   function backToUpload() {
@@ -95,6 +109,7 @@ export function App() {
           }}
           onDictionaryChange={setDictionary}
           onSubmit={analyze}
+          onCancel={cancelAnalyze}
         />
       )}
       {step === 'review' && analysis && (

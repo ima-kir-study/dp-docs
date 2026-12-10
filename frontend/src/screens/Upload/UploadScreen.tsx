@@ -12,6 +12,7 @@ interface UploadScreenProps {
   onFileChange: (file: File | null) => void
   onDictionaryChange: (value: string) => void
   onSubmit: () => void
+  onCancel: () => void
 }
 
 export function UploadScreen({
@@ -22,6 +23,7 @@ export function UploadScreen({
   onFileChange,
   onDictionaryChange,
   onSubmit,
+  onCancel,
 }: UploadScreenProps) {
   const [fileError, setFileError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -132,6 +134,11 @@ export function UploadScreen({
           <Button type="submit" variant="primary" disabled={!file} loading={loading}>
             {loading ? 'Ищем совпадения…' : 'Найти чувствительные данные'}
           </Button>
+          {loading && (
+            <Button variant="ghost" onClick={onCancel}>
+              Отменить
+            </Button>
+          )}
         </div>
       </form>
 

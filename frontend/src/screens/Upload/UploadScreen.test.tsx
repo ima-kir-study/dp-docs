@@ -16,6 +16,7 @@ function Harness({ onSubmit = vi.fn(), error = null }: { onSubmit?: () => void; 
       onFileChange={setFile}
       onDictionaryChange={setDictionary}
       onSubmit={onSubmit}
+      onCancel={vi.fn()}
     />
   )
 }
