@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -91,5 +91,22 @@ describe('UploadScreen', () => {
 
     await user.upload(screen.getByLabelText('Файл словаря'), new File(['x'], 'words.docx'))
     expect(screen.getByRole('alert')).toHaveTextContent('только из файла .txt')
+  })
+
+  it('accepts a file dropped anywhere on the page', () => {
+    render(<Harness />)
+    const file = new File(['x'], 'dropped.pdf')
+    const dataTransfer = { types: ['Files'], files: [file] }
+
+    const enter = createEvent.dragEnter(window, { dataTransfer })
+    fireEvent(window, enter)
+    expect(screen.getByText('Отпустите файл, чтобы загрузить')).toBeInTheDocument()
+
+    const drop = createEvent.drop(window, { dataTransfer })
+    fireEvent(window, drop)
+
+    expect(drop.defaultPrevented).toBe(true)
+    expect(screen.queryByText('Отпустите файл, чтобы загрузить')).not.toBeInTheDocument()
+    expect(screen.getByText('dropped.pdf')).toBeInTheDocument()
   })
 })

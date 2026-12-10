@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
 import { mergeDictionary, parsePhrases, validateDictionaryFile } from '../../lib/dictionary'
@@ -47,12 +47,49 @@ export function UploadScreen({
     if (inputRef.current) inputRef.current.value = ''
   }
 
-  function handleDrop(event: DragEvent) {
-    event.preventDefault()
-    setDragOver(false)
-    if (loading) return
-    pick(event.dataTransfer.files[0])
-  }
+  const dropHandler = useRef<(file: File | undefined) => void>(() => {})
+  useEffect(() => {
+    dropHandler.current = (next) => {
+      if (!loading) pick(next)
+    }
+  })
+
+  useEffect(() => {
+    let depth = 0
+    const hasFiles = (event: globalThis.DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
+
+    function onEnter(event: globalThis.DragEvent) {
+      if (!hasFiles(event)) return
+      depth += 1
+      setDragOver(true)
+    }
+    function onLeave(event: globalThis.DragEvent) {
+      if (!hasFiles(event)) return
+      depth = Math.max(0, depth - 1)
+      if (depth === 0) setDragOver(false)
+    }
+    function onOver(event: globalThis.DragEvent) {
+      if (hasFiles(event)) event.preventDefault()
+    }
+    function onDrop(event: globalThis.DragEvent) {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      depth = 0
+      setDragOver(false)
+      dropHandler.current(event.dataTransfer?.files[0])
+    }
+
+    window.addEventListener('dragenter', onEnter)
+    window.addEventListener('dragleave', onLeave)
+    window.addEventListener('dragover', onOver)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('dragenter', onEnter)
+      window.removeEventListener('dragleave', onLeave)
+      window.removeEventListener('dragover', onOver)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [])
 
   async function loadDictionary(next: File | undefined) {
     if (dictionaryInputRef.current) dictionaryInputRef.current.value = ''
@@ -80,6 +117,14 @@ export function UploadScreen({
 
   return (
     <div className={styles.grid}>
+      {dragOver && (
+        <div className={styles.overlay} aria-hidden="true">
+          <div className={styles.overlayBox}>
+            <span className={styles.overlayTitle}>Отпустите файл, чтобы загрузить</span>
+            <span className={styles.dropHint}>TXT, DOCX или PDF до 10 МБ</span>
+          </div>
+        </div>
+      )}
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.intro}>
           <h1>Загрузка документа</h1>
@@ -104,12 +149,6 @@ export function UploadScreen({
           <label
             className={styles.drop}
             data-active={dragOver || undefined}
-            onDragOver={(event) => {
-              event.preventDefault()
-              setDragOver(true)
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={handleDrop}
           >
             <input
               ref={inputRef}
