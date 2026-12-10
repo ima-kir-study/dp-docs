@@ -1,33 +1,43 @@
 import { useState } from 'react'
 import { api, errorMessage, type AnalyzeResponse, type MaskResponse } from './api'
 import { Layout, type Step } from './components/Layout/Layout'
+import { saveBlob } from './lib/download'
+import { ResultScreen } from './screens/Result/ResultScreen'
 import { ReviewScreen } from './screens/Review/ReviewScreen'
 import { UploadScreen } from './screens/Upload/UploadScreen'
+
+type Pending = 'analyze' | 'mask' | 'download' | 'delete' | null
 
 export function App() {
   const [step, setStep] = useState<Step>('upload')
   const [file, setFile] = useState<File | null>(null)
   const [dictionary, setDictionary] = useState('')
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<MaskResponse | null>(null)
+  const [pending, setPending] = useState<Pending>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  async function analyze() {
-    if (!file) return
-    setBusy(true)
+  async function run(kind: Exclude<Pending, null>, action: () => Promise<void>) {
+    setPending(kind)
     setError(null)
     try {
-      setAnalysis(await api.analyze(file, dictionary))
-      setStep('review')
+      await action()
     } catch (e) {
       setError(errorMessage(e))
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
-  async function backToUpload() {
+  function analyze() {
+    if (!file) return
+    run('analyze', async () => {
+      setAnalysis(await api.analyze(file, dictionary))
+      setStep('review')
+    })
+  }
+
+  function backToUpload() {
     if (analysis) api.remove(analysis.document_id).catch(() => undefined)
     setAnalysis(null)
     setResult(null)
@@ -35,18 +45,32 @@ export function App() {
     setStep('upload')
   }
 
-  async function confirm(selectedIds: string[]) {
+  function confirm(selectedIds: string[]) {
     if (!analysis) return
-    setBusy(true)
-    setError(null)
-    try {
+    run('mask', async () => {
       setResult(await api.mask(analysis.document_id, selectedIds))
       setStep('result')
-    } catch (e) {
-      setError(errorMessage(e))
-    } finally {
-      setBusy(false)
-    }
+    })
+  }
+
+  function download() {
+    if (!result) return
+    run('download', async () => {
+      const downloaded = await api.download(result.document_id)
+      saveBlob(downloaded.blob, downloaded.filename ?? result.filename)
+    })
+  }
+
+  function restart() {
+    if (!analysis) return
+    run('delete', async () => {
+      await api.remove(analysis.document_id)
+      setAnalysis(null)
+      setResult(null)
+      setFile(null)
+      setDictionary('')
+      setStep('upload')
+    })
   }
 
   return (
@@ -55,7 +79,7 @@ export function App() {
         <UploadScreen
           file={file}
           dictionary={dictionary}
-          loading={busy}
+          loading={pending === 'analyze'}
           error={error}
           onFileChange={(next) => {
             setFile(next)
@@ -69,13 +93,24 @@ export function App() {
         <ReviewScreen
           key={analysis.document_id}
           analysis={analysis}
-          loading={busy}
+          loading={pending === 'mask'}
           error={error}
           onBack={backToUpload}
           onConfirm={confirm}
         />
       )}
-      {step === 'result' && result && <h1>{result.filename}</h1>}
+      {step === 'result' && analysis && result && (
+        <ResultScreen
+          originalName={analysis.filename}
+          result={result}
+          expiresAt={analysis.expires_at}
+          downloading={pending === 'download'}
+          deleting={pending === 'delete'}
+          error={error}
+          onDownload={download}
+          onRestart={restart}
+        />
+      )}
     </Layout>
   )
 }
