@@ -21,6 +21,7 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   const [activeId, setActiveId] = useState<string | null>(null)
   const [categories, setCategories] = useState<Set<Category>>(() => new Set())
   const [query, setQuery] = useState('')
+  const [confirmingBack, setConfirmingBack] = useState(false)
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
 
   const segments = useMemo(() => buildSegments(text, findings), [text, findings])
@@ -101,6 +102,12 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   }
 
   const allIds = findings.map((f) => f.id)
+  const edited = selected.size !== findings.length
+
+  function handleBack() {
+    if (edited) setConfirmingBack(true)
+    else onBack()
+  }
   const visibleIds = visible.map((f) => f.id)
   const filtered = categories.size > 0 || query.trim() !== ''
   const allChecked = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id))
@@ -300,26 +307,42 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className={styles.bar}>
-        <span className={styles.count} aria-live="polite">
-          {selected.size === 0
-            ? 'Не выбрано ни одной замены'
-            : `К замене ${selected.size} из ${findings.length}`}
-        </span>
-        <div className={styles.barActions}>
-          <Button variant="ghost" onClick={onBack} disabled={loading}>
-            Назад к загрузке
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => onConfirm(allIds.filter((id) => selected.has(id)))}
-            disabled={selected.size === 0}
-            loading={loading}
-          >
-            Подтвердить замены
-          </Button>
+      {confirmingBack ? (
+        <div className={styles.bar} role="alertdialog" aria-labelledby="back-confirm">
+          <span id="back-confirm" className={styles.count}>
+            Отметки будут сброшены, загруженный файл удалится. Вернуться к загрузке?
+          </span>
+          <div className={styles.barActions}>
+            <Button variant="ghost" onClick={() => setConfirmingBack(false)} autoFocus>
+              Остаться
+            </Button>
+            <Button variant="danger" onClick={onBack}>
+              Вернуться
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className={styles.bar}>
+          <span className={styles.count} aria-live="polite">
+            {selected.size === 0
+              ? 'Не выбрано ни одной замены'
+              : `К замене ${selected.size} из ${findings.length}`}
+          </span>
+          <div className={styles.barActions}>
+            <Button variant="ghost" onClick={handleBack} disabled={loading}>
+              Назад к загрузке
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => onConfirm(allIds.filter((id) => selected.has(id)))}
+              disabled={selected.size === 0}
+              loading={loading}
+            >
+              Подтвердить замены
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

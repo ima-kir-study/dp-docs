@@ -136,4 +136,27 @@ describe('ReviewScreen', () => {
     await user.keyboard('{Enter}')
     expect(mark).toHaveAttribute('aria-checked', 'true')
   })
+
+  it('goes back without asking when nothing changed', async () => {
+    const { user, onBack } = setup()
+    await user.click(screen.getByRole('button', { name: 'Назад к загрузке' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before going back after edits', async () => {
+    const { user, onBack } = setup()
+    await user.click(rowCheckboxes()[0])
+    await user.click(screen.getByRole('button', { name: 'Назад к загрузке' }))
+
+    expect(onBack).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Отметки будут сброшены')
+
+    await user.click(screen.getByRole('button', { name: 'Остаться' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(rowCheckboxes()[0]).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Назад к загрузке' }))
+    await user.click(screen.getByRole('button', { name: 'Вернуться' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
 })
