@@ -4,6 +4,7 @@ import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
 import { CategoryTag } from '../../components/CategoryTag/CategoryTag'
 import { categoryOrder, categoryTitle } from '../../lib/categories'
+import { buildSegments } from '../../lib/highlight'
 import styles from './ReviewScreen.module.css'
 import { TextPreview, type PreviewMode } from './TextPreview/TextPreview'
 
@@ -25,6 +26,11 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   const [mode, setMode] = useState<PreviewMode>('source')
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>())
   const markRefs = useRef(new Map<string, HTMLElement>())
+
+  const markableIds = useMemo(
+    () => new Set(buildSegments(text, findings).flatMap((segment) => (segment.finding ? [segment.finding.id] : []))),
+    [text, findings],
+  )
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<Category, number>()
@@ -90,6 +96,11 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
   function registerMark(id: string, node: HTMLElement | null) {
     if (node) markRefs.current.set(id, node)
     else markRefs.current.delete(id)
+  }
+
+  function revealInText(id: string) {
+    setActiveId(id)
+    markRefs.current.get(id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
   function focusRow(id: string) {
@@ -267,7 +278,21 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
                       )}
                     </td>
                     <td className={styles.context}>{finding.context}</td>
-                    <td className={styles.location}>{finding.location}</td>
+                    <td className={styles.location}>
+                      {markableIds.has(finding.id) ? (
+                        <button
+                          type="button"
+                          className={styles.locationButton}
+                          onClick={() => revealInText(finding.id)}
+                          title="Показать в тексте"
+                          aria-label={`Показать в тексте: ${finding.location}`}
+                        >
+                          {finding.location}
+                        </button>
+                      ) : (
+                        finding.location
+                      )}
+                    </td>
                   </tr>
                 )
               })}

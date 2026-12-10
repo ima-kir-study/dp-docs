@@ -300,3 +300,16 @@
     width: 100%;
   }
 }
+
+.locationButton {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.locationButton:hover {
+  color: var(--accent);
+}

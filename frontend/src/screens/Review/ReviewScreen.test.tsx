@@ -159,4 +159,16 @@ describe('ReviewScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Вернуться' }))
     expect(onBack).toHaveBeenCalledTimes(1)
   })
+
+  it('reveals a finding in the text from the table', async () => {
+    const { user } = setup()
+    const mark = screen.getByRole('checkbox', { name: 'Пароль: DemoSecret_123' })
+    const scroll = vi.spyOn(mark, 'scrollIntoView')
+
+    await user.click(screen.getByRole('button', { name: 'Показать в тексте: Абзац 3' }))
+
+    expect(scroll).toHaveBeenCalled()
+    expect(mark).toHaveAttribute('data-active')
+    expect(mark).toHaveAttribute('aria-checked', 'true')
+  })
 })
