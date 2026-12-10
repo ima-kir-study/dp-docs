@@ -122,4 +122,18 @@ describe('ReviewScreen', () => {
     await user.click(screen.getAllByRole('button', { name: 'Выбрать все вхождения значения ivanov@example.com' })[0])
     expect(rowCheckboxes()[3]).toBeChecked()
   })
+
+  it('toggles highlighted text from keyboard', async () => {
+    const { user } = setup()
+    const mark = screen.getByRole('checkbox', { name: 'Пароль: DemoSecret_123' })
+    expect(mark).toHaveAttribute('aria-checked', 'true')
+
+    mark.focus()
+    await user.keyboard(' ')
+    expect(mark).toHaveAttribute('aria-checked', 'false')
+    expect(rowCheckboxes()[2]).not.toBeChecked()
+
+    await user.keyboard('{Enter}')
+    expect(mark).toHaveAttribute('aria-checked', 'true')
+  })
 })

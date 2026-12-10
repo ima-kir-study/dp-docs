@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { AnalyzeResponse, Category } from '../../api/types'
 import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
@@ -87,6 +87,13 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
     setQuery('')
   }
 
+  function handleMarkKey(event: KeyboardEvent, id: string) {
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault()
+      focusRow(id)
+    }
+  }
+
   function focusRow(id: string) {
     toggle(id)
     setActiveId(id)
@@ -160,7 +167,12 @@ export function ReviewScreen({ analysis, loading, error, onBack, onConfirm }: Re
                     className={styles.mark}
                     data-category={segment.finding.category}
                     data-selected={selected.has(segment.finding.id) || undefined}
+                    role="checkbox"
+                    tabIndex={0}
+                    aria-checked={selected.has(segment.finding.id)}
+                    aria-label={`${categoryTitle(segment.finding.category)}: ${segment.text}`}
                     onClick={() => focusRow(segment.finding!.id)}
+                    onKeyDown={(event) => handleMarkKey(event, segment.finding!.id)}
                     title={`${categoryTitle(segment.finding.category)} → ${segment.finding.label}`}
                   >
                     {segment.text}
