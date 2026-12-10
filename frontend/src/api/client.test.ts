@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { filenameFromDisposition, httpApi } from './client'
-import { ApiError, NETWORK_ERROR } from './errors'
+import { ANALYZE_UNAVAILABLE, ApiError, EXPIRED_ERROR, NETWORK_ERROR } from './errors'
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -32,6 +32,19 @@ describe('httpApi errors', () => {
     const error = await httpApi.remove('doc').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).status).toBe(502)
+  })
+
+  it('ignores default english detail from FastAPI', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(404, { detail: 'Not Found' })))
+    await expect(httpApi.remove('doc')).rejects.toMatchObject({ status: 404, message: EXPIRED_ERROR })
+  })
+
+  it('reports missing analyze endpoint as unavailable service', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(404, { detail: 'Not Found' })))
+    await expect(httpApi.analyze(new File(['x'], 'a.txt'), '')).rejects.toMatchObject({
+      status: 404,
+      message: ANALYZE_UNAVAILABLE,
+    })
   })
 
   it('reports network failure', async () => {

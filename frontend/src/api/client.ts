@@ -1,4 +1,4 @@
-import { ApiError, NETWORK_ERROR, errorFromResponse } from './errors'
+import { ANALYZE_UNAVAILABLE, ApiError, EXPIRED_ERROR, NETWORK_ERROR, errorFromResponse } from './errors'
 import type { AnalyzeResponse, Api, DownloadedFile, MaskResponse } from './types'
 
 const base = import.meta.env.VITE_API_BASE ?? '/api'
@@ -34,8 +34,15 @@ export const httpApi: Api = {
     const body = new FormData()
     body.append('file', file)
     body.append('dictionary', dictionary)
-    const response = await request('/documents/analyze', { method: 'POST', body, signal })
-    return (await response.json()) as AnalyzeResponse
+    try {
+      const response = await request('/documents/analyze', { method: 'POST', body, signal })
+      return (await response.json()) as AnalyzeResponse
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404 && error.message === EXPIRED_ERROR) {
+        throw new ApiError(404, ANALYZE_UNAVAILABLE)
+      }
+      throw error
+    }
   },
 
   async mask(documentId, selectedIds) {

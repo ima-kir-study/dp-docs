@@ -10,6 +10,7 @@ export class ApiError extends Error {
 
 export const NETWORK_ERROR = 'Не удалось связаться с сервером. Проверьте, что backend запущен.'
 export const EXPIRED_ERROR = 'Документ не найден или срок его хранения истёк. Загрузите файл заново.'
+export const ANALYZE_UNAVAILABLE = 'Сервис анализа недоступен. Попробуйте позже.'
 
 const messagesByStatus: Record<number, string> = {
   400: 'Не удалось прочитать документ',
@@ -34,7 +35,7 @@ export async function errorFromResponse(response: Response): Promise<ApiError> {
     detail = undefined
   }
 
-  if (typeof detail === 'string' && detail.trim()) {
+  if (typeof detail === 'string' && /[а-яё]/i.test(detail)) {
     return new ApiError(response.status, detail)
   }
   return new ApiError(response.status, messageForStatus(response.status))

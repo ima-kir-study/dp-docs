@@ -30,7 +30,7 @@ npm run build
 ```
 
 ### API expected by the frontend
-The frontend calls the backend through `/api` (the prefix is removed by the proxy). Errors are read from the standard FastAPI body `{"detail": "..."}`: a string `detail` is shown to the user as is.
+The frontend calls the backend through `/api` (the prefix is removed by the proxy). Errors are read from the standard FastAPI body `{"detail": "..."}`: a string `detail` in Russian is shown to the user as is, default English messages like `Not Found` are replaced with a generic text by status code.
 
 `POST /documents/analyze` — `multipart/form-data` with `file` and `dictionary` (phrases separated by `\n`, may be empty):
 ```json
