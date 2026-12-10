@@ -1,0 +1,96 @@
+:root {
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --container: 1120px;
+  --duration: 140ms;
+
+  --bg: #f8f7f6;
+  --surface: #ffffff;
+  --surface-muted: #f1efec;
+  --line: #e5e2dd;
+  --line-strong: #cbc6be;
+  --text: #141414;
+  --text-muted: #5d5b57;
+  --text-faint: #8b8882;
+
+  --accent: #1f4fd1;
+  --accent-hover: #1941b0;
+  --accent-soft: #e9eefc;
+  --on-accent: #ffffff;
+
+  --danger: #c82626;
+  --danger-soft: #fcebea;
+  --warning: #855600;
+  --warning-soft: #fbf2df;
+  --success: #1d7a46;
+
+  --cat-email-bg: #dcefec;
+  --cat-email-fg: #0d6259;
+  --cat-phone-bg: #e9e4fa;
+  --cat-phone-fg: #5536ad;
+  --cat-person-bg: #f8ecd2;
+  --cat-person-fg: #7d5200;
+  --cat-password-bg: #f9e1e1;
+  --cat-password-fg: #a81f1f;
+  --cat-token-bg: #fce6d8;
+  --cat-token-fg: #9a400c;
+  --cat-confidential-bg: #e4e7ec;
+  --cat-confidential-fg: #343d49;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --surface: #18191c;
+    --surface-muted: #1f2024;
+    --line: #2a2c31;
+    --line-strong: #3b3e45;
+    --text: #ececec;
+    --text-muted: #a3a3a6;
+    --text-faint: #75767b;
+
+    --accent: #7ea2ff;
+    --accent-hover: #9bb7ff;
+    --accent-soft: #1c2541;
+    --on-accent: #0c1430;
+
+    --danger: #ff7a73;
+    --danger-soft: #3a1918;
+    --warning: #f0c25e;
+    --warning-soft: #33280f;
+    --success: #6fd49b;
+
+    --cat-email-bg: #12332f;
+    --cat-email-fg: #82d8cd;
+    --cat-phone-bg: #282045;
+    --cat-phone-fg: #bba9f6;
+    --cat-person-bg: #372a0e;
+    --cat-person-fg: #f0c96e;
+    --cat-password-bg: #3c1a1a;
+    --cat-password-fg: #f5a0a0;
+    --cat-token-bg: #3a2414;
+    --cat-token-fg: #f3ac7c;
+    --cat-confidential-bg: #252a32;
+    --cat-confidential-fg: #b8c2cf;
+  }
+}

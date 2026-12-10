@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { App } from './App'
 
 describe('App', () => {
-  it('renders title', () => {
+  it('starts on upload step', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: 'DPdocs' })).toBeInTheDocument()
+    expect(screen.getByText('Загрузка').closest('li')).toHaveAttribute('aria-current', 'step')
   })
 })
